@@ -34,8 +34,8 @@ jobs:
           curl -fL -o numberbatch-en-19.08.txt.gz
           https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-en-19.08.txt.gz
       - run: pip install -r requirements.txt
-      - run: python audit_vocab.py
-      - run: python build_static.py --count 500
+      # The word list, vocab_kept.csv, is in the repository. --expect stops a build that would drop saved games.
+      - run: python build_static.py --count 500 --expect a83cd6ba
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

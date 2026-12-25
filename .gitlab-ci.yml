@@ -14,8 +14,7 @@
   script:
     - pip install -r requirements.txt
     - test -f "$VECTORS" || python -c "import urllib.request, os; urllib.request.urlretrieve(os.environ['VECTORS_URL'], os.environ['VECTORS'])"
-    - python audit_vocab.py
-    - python build_static.py --count 500
+    - python build_static.py --count 500 --expect a83cd6ba
     - mv site public
   artifacts:
     paths:

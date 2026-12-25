@@ -6,6 +6,7 @@ Usage:
     python build_static.py                         # 500 puzzles drawn from the secret-word tier
     python build_static.py --count 1000
     python build_static.py --secrets my_words.txt  # hand-picked secrets, one word per line
+    python build_static.py --expect a83cd6ba       # stop if players' saved games would be lost
 
 Preview (the page must be served, it will not work opened as a file):
     python -m http.server 8001 --directory site
@@ -67,6 +68,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--count", type=int, default=500, help="how many puzzles to generate from the secret pool")
     parser.add_argument("--secrets", type=Path, help="text file of hand-picked secret words; overrides --count")
+    parser.add_argument("--expect", metavar="VERSION", help="stop without building if the data version is not this one")
     args = parser.parse_args()
 
     words, matrix = load_vectors(VOCAB_SIZE)
@@ -79,6 +81,20 @@ def main() -> None:
     if not secrets:
         raise SystemExit("No secret words to build puzzles from.")
 
+    lows = [2] + [edge + 1 for edge in HEAT_EDGES]
+    highs = HEAT_EDGES + [len(words)]
+    # The version changes whenever words, secrets or bins change, so the page drops stale saved games.
+    # Words are in frequency order, so "may be shown as a hint" is: among the first hintCount
+    # words, and not one of the hidden (offensive) ones.
+    vocab = read_vocab()[: len(words)]
+    hint_count = sum(1 for _, zipf, _ in vocab if zipf >= HINT_MIN_ZIPF)
+    hidden = [i for i, (_, _, offensive) in enumerate(vocab) if offensive]
+    fingerprint = json.dumps([words, secrets, HEAT_EDGES, HEAT_LABELS, hint_count, hidden]).encode("utf8")
+    version = hashlib.sha1(fingerprint).hexdigest()[:8]
+    if args.expect and version != args.expect:
+        raise SystemExit(f"The data version is {version}, not {args.expect}. Publishing this would drop every saved game. "
+                         "If that is what you want, change --expect where the site is built.")
+
     data = SITE / "data"
     if data.exists():
         shutil.rmtree(data)  # clear puzzles from an earlier build
@@ -90,17 +106,8 @@ def main() -> None:
 
     (data / "words.txt").write_text("\n".join(words), encoding="utf8", newline="\n")
 
-    lows = [2] + [edge + 1 for edge in HEAT_EDGES]
-    highs = HEAT_EDGES + [len(words)]
-    # The version changes whenever words, secrets or bins change, so the page drops stale saved games.
-    # Words are in frequency order, so "may be shown as a hint" is: among the first hintCount
-    # words, and not one of the hidden (offensive) ones.
-    vocab = read_vocab()[: len(words)]
-    hint_count = sum(1 for _, zipf, _ in vocab if zipf >= HINT_MIN_ZIPF)
-    hidden = [i for i, (_, _, offensive) in enumerate(vocab) if offensive]
-    fingerprint = json.dumps([words, secrets, HEAT_EDGES, HEAT_LABELS, hint_count, hidden]).encode("utf8")
     manifest = {
-        "version": hashlib.sha1(fingerprint).hexdigest()[:8],
+        "version": version,
         "total": len(words),
         "puzzles": len(secrets),
         "hintCount": hint_count,

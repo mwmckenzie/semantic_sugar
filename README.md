@@ -44,14 +44,13 @@ Needs Python 3.12.
 ```sh
 pip install -r requirements.txt
 curl -fLO https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-en-19.08.txt.gz
-python audit_vocab.py                  # builds the word list
 python build_static.py --count 500     # builds the game into site/
 python -m http.server 8001 --directory site
 ```
 
 Then open http://127.0.0.1:8001.
 
-**Make your own puzzles:** put one word per line in a file and run `python build_static.py --secrets my_words.txt`. To change which words can be guessed, edit `vocab_keep.txt` and `vocab_drop.txt`, then run `audit_vocab.py` again.
+**Make your own puzzles:** put one word per line in a file and run `python build_static.py --secrets my_words.txt`. To change which words can be guessed, edit `vocab_keep.txt` and `vocab_drop.txt`, then run `python audit_vocab.py`.
 
 **Play in the terminal:** `python numberbatch_demo.py`. Add `--neighbors cold` to see the words closest to *cold*.
 
@@ -59,11 +58,14 @@ Then open http://127.0.0.1:8001.
 | --- | --- |
 | `static_page.html` | the game page |
 | `build_static.py` | ranks the words and builds the site |
-| `audit_vocab.py` | cleans the word list and reports what it removed |
+| `vocab_kept.csv` | the finished word list |
+| `audit_vocab.py` | makes that list and reports what it removed |
 | `numberbatch_demo.py` | loads the word vectors; also the terminal version |
 | `server.py`, `index.html` | an earlier version, *Warmer*, that runs on a server |
 
 Every push to `main` builds and publishes the site with GitHub Actions.
+
+**Saved games** belong to one version of the words, answers and temperature bands, `a83cd6ba`. The build stops if that version changes, so an update can't drop anyone's games by accident. To change the words on purpose, put the new version after `--expect` in `.github/workflows/deploy.yml`; saved games then start over.
 
 ## Credits
 

@@ -4,5 +4,4 @@ site/
 *.gz
 *.npz
 numberbatch_terms.txt
-vocab_kept.csv
 vocab_removed.csv
